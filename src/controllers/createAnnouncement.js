@@ -5,6 +5,7 @@ const prisma = new PrismaClient();
 const createAnnouncement = async (req, res, next) => {
   try {
     const { title, description, price, category, contactInfo } = req.body;
+    const userId = req.user.userId;
 
     const announcement = await prisma.announcement.create({
       data: {
@@ -13,6 +14,7 @@ const createAnnouncement = async (req, res, next) => {
         price: parseFloat(price),
         category,
         contactInfo: contactInfo.trim(),
+        userId,
       },
     });
 

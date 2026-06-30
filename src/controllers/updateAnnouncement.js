@@ -1,4 +1,5 @@
 const { PrismaClient } = require('@prisma/client');
+const createError = require('http-errors');
 
 const prisma = new PrismaClient();
 
@@ -6,6 +7,19 @@ const updateAnnouncement = async (req, res, next) => {
   try {
     const id = Number(req.params.id);
     const { title, description, price, category, contactInfo } = req.body;
+    const userId = req.user.userId;
+
+    const announcement = await prisma.announcement.findUnique({
+      where: { id },
+    });
+
+    if (!announcement) {
+      throw createError(404, 'Announcement not found');
+    }
+
+    if (announcement.userId !== userId) {
+      throw createError(403, 'Access denied');
+    }
 
     const data = {};
     if (title !== undefined) data.title = title.trim();
@@ -14,12 +28,12 @@ const updateAnnouncement = async (req, res, next) => {
     if (category !== undefined) data.category = category;
     if (contactInfo !== undefined) data.contactInfo = contactInfo.trim();
 
-    const announcement = await prisma.announcement.update({
+    const updatedAnnouncement = await prisma.announcement.update({
       where: { id },
       data,
     });
 
-    res.json(announcement);
+    res.json(updatedAnnouncement);
   } catch (error) {
     next(error);
   }

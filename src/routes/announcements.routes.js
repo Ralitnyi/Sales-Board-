@@ -9,6 +9,7 @@ const getAnnouncementsValidator = require('../validators/getAnnouncementsValidat
 const announcementIdValidator = require('../validators/announcementIdValidator');
 const createAnnouncementValidator = require('../validators/createAnnouncementValidator');
 const updateAnnouncementValidator = require('../validators/updateAnnouncementValidator');
+const { authenticate } = require('../middleware/auth.middleware');
 
 /**
  * @swagger
@@ -93,6 +94,8 @@ router.get('/announcements/:id', announcementIdValidator, getAnnouncementById);
  *   post:
  *     summary: Create a new announcement
  *     tags: [Announcements]
+ *     security:
+ *       - bearerAuth: []
  *     requestBody:
  *       required: true
  *       content:
@@ -108,15 +111,23 @@ router.get('/announcements/:id', announcementIdValidator, getAnnouncementById);
  *             properties:
  *               title:
  *                 type: string
+ *                 description: Announcement title (trimmed)
  *               description:
  *                 type: string
+ *                 description: Detailed description (trimmed)
  *               price:
  *                 type: number
  *                 format: float
+ *                 minimum: 0
+ *                 exclusiveMinimum: true
+ *                 description: Price must be positive
  *               category:
  *                 type: string
+ *                 enum: [electronics, furniture, clothing, books, other]
+ *                 description: Category of the announcement
  *               contactInfo:
  *                 type: string
+ *                 description: Contact information (trimmed)
  *     responses:
  *       201:
  *         description: Announcement created successfully
@@ -124,8 +135,12 @@ router.get('/announcements/:id', announcementIdValidator, getAnnouncementById);
  *           application/json:
  *             schema:
  *               $ref: '#/components/schemas/Announcement'
+ *       401:
+ *         description: Authentication required
+ *       400:
+ *         description: Validation error
  */
-router.post('/announcements', createAnnouncementValidator, createAnnouncement);
+router.post('/announcements', authenticate, createAnnouncementValidator, createAnnouncement);
 
 /**
  * @swagger
@@ -133,12 +148,15 @@ router.post('/announcements', createAnnouncementValidator, createAnnouncement);
  *   patch:
  *     summary: Partially update an announcement
  *     tags: [Announcements]
+ *     security:
+ *       - bearerAuth: []
  *     parameters:
  *       - in: path
  *         name: id
  *         required: true
  *         schema:
  *           type: integer
+ *           minimum: 1
  *         description: Announcement ID
  *     requestBody:
  *       required: true
@@ -150,15 +168,22 @@ router.post('/announcements', createAnnouncementValidator, createAnnouncement);
  *             properties:
  *               title:
  *                 type: string
+ *                 description: Announcement title (trimmed)
  *               description:
  *                 type: string
+ *                 description: Detailed description (trimmed)
  *               price:
  *                 type: number
  *                 format: float
+ *                 minimum: 0
+ *                 exclusiveMinimum: true
+ *                 description: Price must be positive
  *               category:
  *                 type: string
+ *                 enum: [electronics, furniture, clothing, books, other]
  *               contactInfo:
  *                 type: string
+ *                 description: Contact information (trimmed)
  *     responses:
  *       200:
  *         description: Announcement updated successfully
@@ -166,8 +191,14 @@ router.post('/announcements', createAnnouncementValidator, createAnnouncement);
  *           application/json:
  *             schema:
  *               $ref: '#/components/schemas/Announcement'
+ *       401:
+ *         description: Authentication required
+ *       403:
+ *         description: Permission denied (not the owner)
+ *       400:
+ *         description: Validation error or no fields provided
  */
-router.patch('/announcements/:id', updateAnnouncementValidator, updateAnnouncement);
+router.patch('/announcements/:id', authenticate, updateAnnouncementValidator, updateAnnouncement);
 
 /**
  * @swagger
@@ -175,45 +206,71 @@ router.patch('/announcements/:id', updateAnnouncementValidator, updateAnnounceme
  *   delete:
  *     summary: Delete an announcement
  *     tags: [Announcements]
+ *     security:
+ *       - bearerAuth: []
  *     parameters:
  *       - in: path
  *         name: id
  *         required: true
  *         schema:
  *           type: integer
+ *           minimum: 1
  *         description: Announcement ID
  *     responses:
  *       204:
  *         description: Announcement deleted successfully
+ *       401:
+ *         description: Authentication required
+ *       403:
+ *         description: Permission denied (not the owner)
+ *       404:
+ *         description: Announcement not found
  */
-router.delete('/announcements/:id', announcementIdValidator, deleteAnnouncement);
+router.delete('/announcements/:id', authenticate, announcementIdValidator, deleteAnnouncement);
 
 /**
  * @swagger
  * components:
+ *   securitySchemes:
+ *     bearerAuth:
+ *       type: http
+ *       scheme: bearer
+ *       bearerFormat: JWT
  *   schemas:
  *     Announcement:
  *       type: object
  *       properties:
  *         id:
  *           type: integer
+ *           description: Unique announcement ID
  *         title:
  *           type: string
+ *           description: Announcement title
  *         description:
  *           type: string
+ *           description: Detailed description
  *         price:
  *           type: number
  *           format: float
+ *           description: Price
  *         category:
  *           type: string
+ *           enum: [electronics, furniture, clothing, books, other]
+ *           description: Category
  *         contactInfo:
  *           type: string
+ *           description: Contact information
+ *         userId:
+ *           type: integer
+ *           description: ID of the user who owns this announcement
  *         createdAt:
  *           type: string
  *           format: date-time
+ *           description: Creation timestamp
  *         updatedAt:
  *           type: string
  *           format: date-time
+ *           description: Last update timestamp
  */
 
 module.exports = router;

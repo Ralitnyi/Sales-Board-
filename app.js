@@ -1,13 +1,17 @@
 const express = require('express');
+const cookieParser = require('cookie-parser');
 const swaggerUi = require('swagger-ui-express');
 const swaggerJsdoc = require('swagger-jsdoc');
 const announcementsRouter = require('./src/routes/announcements.routes');
+const authRouter = require('./src/routes/auth.routes');
 
 const app = express();
 const PORT = 3000;
 
 app.use(express.json());
+app.use(cookieParser());
 
+app.use(authRouter);
 app.use(announcementsRouter);
 
 const swaggerOptions = {
@@ -16,7 +20,7 @@ const swaggerOptions = {
     info: {
       title: 'Bulletin Board API',
       version: '1.0.0',
-      description: 'RESTful API for bulletin board announcements',
+      description: 'RESTful API for bulletin board announcements with JWT-based authentication',
     },
     servers: [
       {
