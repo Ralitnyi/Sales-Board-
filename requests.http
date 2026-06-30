@@ -1,0 +1,60 @@
+### Get all announcements (no params)
+GET http://localhost:3000/announcements
+
+### Get all announcements with search
+GET http://localhost:3000/announcements?search=keyword
+
+### Get all announcements with sort and pagination
+GET http://localhost:3000/announcements?sort=oldest&page=2
+
+### Get announcement by valid ID
+GET http://localhost:3000/announcements/1
+
+### Get announcement by invalid ID
+GET http://localhost:3000/announcements/99999
+
+### Create announcement (valid data)
+POST http://localhost:3000/announcements
+Content-Type: application/json
+
+{
+  "title": "Test Announcement",
+  "description": "This is a test announcement",
+  "price": 99.99,
+  "category": "Electronics",
+  "contactInfo": "test@example.com"
+}
+
+### Create announcement (invalid data - missing title)
+POST http://localhost:3000/announcements
+Content-Type: application/json
+
+{
+  "description": "This is a test announcement",
+  "price": 99.99,
+  "category": "Electronics",
+  "contactInfo": "test@example.com"
+}
+
+### Update announcement (partial data)
+PATCH http://localhost:3000/announcements/1
+Content-Type: application/json
+
+{
+  "title": "Updated Title",
+  "price": 149.99
+}
+
+### Update announcement (invalid ID)
+PATCH http://localhost:3000/announcements/99999
+Content-Type: application/json
+
+{
+  "title": "Updated Title"
+}
+
+### Delete announcement (valid ID)
+DELETE http://localhost:3000/announcements/1
+
+### Delete announcement (invalid ID)
+DELETE http://localhost:3000/announcements/99999
