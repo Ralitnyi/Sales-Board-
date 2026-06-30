@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bulletin Board</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Bulletin Board</h1>
+      <a href="/announcements" class="btn btn-primary">Post New Announcement</a>
+    </header>
+
+    <div class="search-sort">
+      <form action="/" method="GET" class="search-form">
+        <input type="text" name="search" placeholder="Search announcements..." value="<%= search %>">
+        <button type="submit" class="btn btn-secondary">Search</button>
+        <% if (search) { %>
+          <a href="/" class="btn btn-secondary">Clear</a>
+        <% } %>
+      </form>
+
+      <div class="sort-buttons">
+        <a href="/?sort=newest<%= search ? '&search=' + search : '' %>" class="btn <%= sort === 'newest' ? 'btn-primary' : 'btn-secondary' %>">Newest</a>
+        <a href="/?sort=oldest<%= search ? '&search=' + search : '' %>" class="btn <%= sort === 'oldest' ? 'btn-primary' : 'btn-secondary' %>">Oldest</a>
+      </div>
+    </div>
+
+    <div class="announcements-grid">
+      <% if (announcements.length === 0) { %>
+        <p class="no-results">No announcements found.</p>
+      <% } else { %>
+        <% announcements.forEach(announcement => { %>
+          <div class="card">
+            <h2><%= announcement.title %></h2>
+            <p class="category"><%= announcement.category %></p>
+            <p class="description"><%= announcement.description.substring(0, 150) %><%= announcement.description.length > 150 ? '...' : '' %></p>
+            <p class="price">$<%= announcement.price.toFixed(2) %></p>
+            <p class="date"><%= new Date(announcement.createdAt).toLocaleDateString() %></p>
+            <a href="/announcements/<%= announcement.id %>" class="btn btn-primary">View Details</a>
+          </div>
+        <% }); %>
+      <% } %>
+    </div>
+
+    <% if (totalPages > 1) { %>
+      <div class="pagination">
+        <% if (currentPage > 1) { %>
+          <a href="/?page=<%= currentPage - 1 %>&sort=<%= sort %><%= search ? '&search=' + search : '' %>" class="btn btn-secondary">Previous</a>
+        <% } %>
+
+        <% for (let i = 1; i <= totalPages; i++) { %>
+          <a href="/?page=<%= i %>&sort=<%= sort %><%= search ? '&search=' + search : '' %>" class="btn <%= i === currentPage ? 'btn-primary' : 'btn-secondary' %>"><%= i %></a>
+        <% } %>
+
+        <% if (currentPage < totalPages) { %>
+          <a href="/?page=<%= currentPage + 1 %>&sort=<%= sort %><%= search ? '&search=' + search : '' %>" class="btn btn-secondary">Next</a>
+        <% } %>
+      </div>
+    <% } %>
+  </div>
+</body>
+</html>

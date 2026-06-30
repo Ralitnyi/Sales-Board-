@@ -1,0 +1,20 @@
+{
+  "name": "bulletin-board",
+  "version": "1.0.0",
+  "description": "Bulletin board web application",
+  "main": "app.js",
+  "scripts": {
+    "start": "node app.js",
+    "dev": "node app.js"
+  },
+  "keywords": ["bulletin", "board", "express"],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "express": "^4.18.2",
+    "ejs": "^3.1.9",
+    "prisma": "^5.7.1",
+    "@prisma/client": "^5.7.1",
+    "method-override": "^3.0.0"
+  }
+}
