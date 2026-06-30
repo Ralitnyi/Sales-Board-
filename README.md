@@ -1,6 +1,6 @@
-# Bulletin Board Application
+# Bulletin Board REST API
 
-A simple bulletin board web application built with Express, EJS, Prisma, and SQLite.
+A RESTful API for a bulletin board application built with Express, Prisma, SQLite, and Swagger documentation.
 
 ## Setup Instructions
 
@@ -19,39 +19,71 @@ A simple bulletin board web application built with Express, EJS, Prisma, and SQL
    npm start
    ```
 
-4. Open your browser and navigate to:
+4. Access the API documentation:
    ```
-   http://localhost:3000
+   http://localhost:3000/api-docs
    ```
+
+## API Endpoints
+
+### Get All Announcements
+- **GET** `/announcements`
+- Query parameters: `page`, `limit`, `search`, `sort`
+- Returns paginated list of announcements
+
+### Get Announcement by ID
+- **GET** `/announcements/:id`
+- Returns single announcement details
+
+### Create Announcement
+- **POST** `/announcements`
+- Request body: `title`, `description`, `price`, `category`, `contactInfo`
+- Returns created announcement
+
+### Update Announcement
+- **PATCH** `/announcements/:id`
+- Request body: fields to update
+- Returns updated announcement
+
+### Delete Announcement
+- **DELETE** `/announcements/:id`
+- Returns success message
 
 ## Features
 
-- View all announcements with pagination (10 per page)
-- Search announcements by title or description
-- Sort announcements by newest or oldest
-- Create new announcements with validation
-- View individual announcement details
-- Delete announcements with confirmation
-- Custom 404 and 500 error pages
+- RESTful API design
+- Request validation with custom validators
+- Pagination support
+- Search by title or description
+- Sort by newest or oldest
+- Swagger/OpenAPI documentation
+- Error handling with appropriate HTTP status codes
 
 ## Project Structure
 
 ```
 board/
-├── app.js                  # Express application
-├── package.json            # Dependencies
-├── .env                    # Environment variables
-├── .gitignore              # Git ignore rules
+├── app.js                          # Express application & Swagger setup
+├── package.json                    # Dependencies
+├── .env                            # Environment variables
+├── .gitignore                      # Git ignore rules
 ├── prisma/
-│   └── schema.prisma       # Database schema
-├── public/
-│   └── styles.css          # CSS styling
-└── views/
-    ├── index.ejs           # Home page
-    ├── announcement.ejs    # Single announcement
-    ├── new.ejs             # Create form
-    ├── 404.ejs             # 404 error page
-    └── error.ejs           # 500 error page
+│   └── schema.prisma               # Database schema
+├── src/
+│   ├── controllers/
+│   │   ├── createAnnouncement.js   # Create announcement controller
+│   │   ├── deleteAnnouncement.js   # Delete announcement controller
+│   │   ├── getAnnouncementById.js  # Get single announcement controller
+│   │   ├── getAnnouncements.js     # Get all announcements controller
+│   │   └── updateAnnouncement.js   # Update announcement controller
+│   ├── routes/
+│   │   └── announcements.routes.js # API routes
+│   └── validators/
+│       ├── announcementIdValidator.js      # ID validation
+│       ├── createAnnouncementValidator.js  # Create validation
+│       ├── getAnnouncementsValidator.js    # Query validation
+│       └── updateAnnouncementValidator.js  # Update validation
+└── requests.http                   # HTTP requests for testing
 ```
 
 ## Database Schema
@@ -64,3 +96,4 @@ The `Announcement` model includes:
 - `category`: Category (electronics, furniture, clothing, books, other)
 - `contactInfo`: Contact information
 - `createdAt`: Timestamp of creation
+- `updatedAt`: Timestamp of last update
