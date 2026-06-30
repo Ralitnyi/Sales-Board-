@@ -2,6 +2,7 @@ const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
 const { PrismaClient } = require('@prisma/client');
 const createError = require('http-errors');
+const logger = require('../logger');
 
 const prisma = new PrismaClient();
 
@@ -45,6 +46,8 @@ const register = async (req, res, next) => {
       sameSite: 'lax',
       maxAge: 7 * 24 * 60 * 60 * 1000,
     });
+
+    logger.info({ userId: user.id, username: user.username }, 'User registered');
 
     res.status(201).json({
       user: {
@@ -90,6 +93,8 @@ const login = async (req, res, next) => {
       sameSite: 'lax',
       maxAge: 7 * 24 * 60 * 60 * 1000,
     });
+
+    logger.info({ userId: user.id, username: user.username }, 'User logged in');
 
     res.json({
       user: {

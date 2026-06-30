@@ -32,6 +32,114 @@ Content-Type: application/json
   "password": "password123"
 }
 
+### Rate limiting demo — run these login requests one after another (11+ times to get 429)
+POST http://localhost:3000/auth/login
+Content-Type: application/json
+
+{
+  "username": "wronguser",
+  "password": "wrongpassword"
+}
+
+###
+POST http://localhost:3000/auth/login
+Content-Type: application/json
+
+{
+  "username": "wronguser",
+  "password": "wrongpassword"
+}
+
+###
+POST http://localhost:3000/auth/login
+Content-Type: application/json
+
+{
+  "username": "wronguser",
+  "password": "wrongpassword"
+}
+
+###
+POST http://localhost:3000/auth/login
+Content-Type: application/json
+
+{
+  "username": "wronguser",
+  "password": "wrongpassword"
+}
+
+###
+POST http://localhost:3000/auth/login
+Content-Type: application/json
+
+{
+  "username": "wronguser",
+  "password": "wrongpassword"
+}
+
+###
+POST http://localhost:3000/auth/login
+Content-Type: application/json
+
+{
+  "username": "wronguser",
+  "password": "wrongpassword"
+}
+
+###
+POST http://localhost:3000/auth/login
+Content-Type: application/json
+
+{
+  "username": "wronguser",
+  "password": "wrongpassword"
+}
+
+###
+POST http://localhost:3000/auth/login
+Content-Type: application/json
+
+{
+  "username": "wronguser",
+  "password": "wrongpassword"
+}
+
+###
+POST http://localhost:3000/auth/login
+Content-Type: application/json
+
+{
+  "username": "wronguser",
+  "password": "wrongpassword"
+}
+
+###
+POST http://localhost:3000/auth/login
+Content-Type: application/json
+
+{
+  "username": "wronguser",
+  "password": "wrongpassword"
+}
+
+###
+POST http://localhost:3000/auth/login
+Content-Type: application/json
+
+{
+  "username": "wronguser",
+  "password": "wrongpassword"
+}
+
+###
+POST http://localhost:3000/auth/login
+Content-Type: application/json
+
+{
+  "username": "wronguser",
+  "password": "wrongpassword"
+}
+
 ### Get current user info (protected)
 GET http://localhost:3000/auth/me
 Authorization: Bearer YOUR_ACCESS_TOKEN_HERE
@@ -48,57 +156,126 @@ Content-Type: application/json
 POST http://localhost:3000/auth/logout
 Authorization: Bearer YOUR_ACCESS_TOKEN_HERE
 
-### Create announcement (valid data, protected)
+### Create announcement without photo (protected)
 POST http://localhost:3000/announcements
 Authorization: Bearer YOUR_ACCESS_TOKEN_HERE
-Content-Type: application/json
+Content-Type: multipart/form-data; boundary=----WebKitFormBoundary7MA4YWxkTrZu0gW
 
-{
-  "title": "Test Announcement",
-  "description": "This is a test announcement",
-  "price": 99.99,
-  "category": "Electronics",
-  "contactInfo": "test@example.com"
-}
+------WebKitFormBoundary7MA4YWxkTrZu0gW
+Content-Disposition: form-data; name="title"
+
+Test Announcement
+------WebKitFormBoundary7MA4YWxkTrZu0gW
+Content-Disposition: form-data; name="description"
+
+This is a test announcement
+------WebKitFormBoundary7MA4YWxkTrZu0gW
+Content-Disposition: form-data; name="price"
+
+99.99
+------WebKitFormBoundary7MA4YWxkTrZu0gW
+Content-Disposition: form-data; name="category"
+
+electronics
+------WebKitFormBoundary7MA4YWxkTrZu0gW
+Content-Disposition: form-data; name="contactInfo"
+
+test@example.com
+------WebKitFormBoundary7MA4YWxkTrZu0gW--
+
+### Create announcement with photo (protected)
+POST http://localhost:3000/announcements
+Authorization: Bearer YOUR_ACCESS_TOKEN_HERE
+Content-Type: multipart/form-data; boundary=----WebKitFormBoundary7MA4YWxkTrZu0gW
+
+------WebKitFormBoundary7MA4YWxkTrZu0gW
+Content-Disposition: form-data; name="title"
+
+Продам велосипед
+------WebKitFormBoundary7MA4YWxkTrZu0gW
+Content-Disposition: form-data; name="description"
+
+Trek у відмінному стані
+------WebKitFormBoundary7MA4YWxkTrZu0gW
+Content-Disposition: form-data; name="price"
+
+8500
+------WebKitFormBoundary7MA4YWxkTrZu0gW
+Content-Disposition: form-data; name="category"
+
+other
+------WebKitFormBoundary7MA4YWxkTrZu0gW
+Content-Disposition: form-data; name="contactInfo"
+
+veloman@gmail.com
+------WebKitFormBoundary7MA4YWxkTrZu0gW
+Content-Disposition: form-data; name="image"; filename="bike.jpg"
+Content-Type: image/jpeg
+
+< ./bike.jpg
+------WebKitFormBoundary7MA4YWxkTrZu0gW--
 
 ### Create announcement without auth (should return 401)
 POST http://localhost:3000/announcements
-Content-Type: application/json
+Content-Type: multipart/form-data; boundary=----WebKitFormBoundary7MA4YWxkTrZu0gW
 
-{
-  "title": "Test Announcement",
-  "description": "This is a test announcement",
-  "price": 99.99,
-  "category": "Electronics",
-  "contactInfo": "test@example.com"
-}
+------WebKitFormBoundary7MA4YWxkTrZu0gW
+Content-Disposition: form-data; name="title"
+
+Test Announcement
+------WebKitFormBoundary7MA4YWxkTrZu0gW
+Content-Disposition: form-data; name="description"
+
+This is a test announcement
+------WebKitFormBoundary7MA4YWxkTrZu0gW
+Content-Disposition: form-data; name="price"
+
+99.99
+------WebKitFormBoundary7MA4YWxkTrZu0gW
+Content-Disposition: form-data; name="category"
+
+electronics
+------WebKitFormBoundary7MA4YWxkTrZu0gW
+Content-Disposition: form-data; name="contactInfo"
+
+test@example.com
+------WebKitFormBoundary7MA4YWxkTrZu0gW--
 
 ### Update announcement (partial data, protected)
 PATCH http://localhost:3000/announcements/1
 Authorization: Bearer YOUR_ACCESS_TOKEN_HERE
-Content-Type: application/json
+Content-Type: multipart/form-data; boundary=----WebKitFormBoundary7MA4YWxkTrZu0gW
 
-{
-  "title": "Updated Title",
-  "price": 149.99
-}
+------WebKitFormBoundary7MA4YWxkTrZu0gW
+Content-Disposition: form-data; name="title"
+
+Updated Title
+------WebKitFormBoundary7MA4YWxkTrZu0gW
+Content-Disposition: form-data; name="price"
+
+149.99
+------WebKitFormBoundary7MA4YWxkTrZu0gW--
 
 ### Update announcement without auth (should return 401)
 PATCH http://localhost:3000/announcements/1
-Content-Type: application/json
+Content-Type: multipart/form-data; boundary=----WebKitFormBoundary7MA4YWxkTrZu0gW
 
-{
-  "title": "Updated Title"
-}
+------WebKitFormBoundary7MA4YWxkTrZu0gW
+Content-Disposition: form-data; name="title"
+
+Updated Title
+------WebKitFormBoundary7MA4YWxkTrZu0gW--
 
 ### Update announcement owned by another user (should return 403)
 PATCH http://localhost:3000/announcements/1
 Authorization: Bearer DIFFERENT_USER_TOKEN_HERE
-Content-Type: application/json
+Content-Type: multipart/form-data; boundary=----WebKitFormBoundary7MA4YWxkTrZu0gW
 
-{
-  "title": "Updated Title"
-}
+------WebKitFormBoundary7MA4YWxkTrZu0gW
+Content-Disposition: form-data; name="title"
+
+Updated Title
+------WebKitFormBoundary7MA4YWxkTrZu0gW--
 
 ### Delete announcement (valid ID, protected)
 DELETE http://localhost:3000/announcements/1

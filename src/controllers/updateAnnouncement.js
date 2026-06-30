@@ -1,5 +1,7 @@
 const { PrismaClient } = require('@prisma/client');
 const createError = require('http-errors');
+const logger = require('../logger');
+const { uploadToCloudinary } = require('../utils/cloudinary');
 
 const prisma = new PrismaClient();
 
@@ -27,6 +29,11 @@ const updateAnnouncement = async (req, res, next) => {
     if (price !== undefined) data.price = parseFloat(price);
     if (category !== undefined) data.category = category;
     if (contactInfo !== undefined) data.contactInfo = contactInfo.trim();
+
+    if (req.file) {
+      data.imageUrl = await uploadToCloudinary(req.file.path);
+      logger.info({ userId, announcementId: id, imageUrl: data.imageUrl }, 'Photo uploaded');
+    }
 
     const updatedAnnouncement = await prisma.announcement.update({
       where: { id },

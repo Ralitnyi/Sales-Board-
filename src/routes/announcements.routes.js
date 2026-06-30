@@ -8,7 +8,8 @@ const deleteAnnouncement = require('../controllers/deleteAnnouncement');
 const getAnnouncementsValidator = require('../validators/getAnnouncementsValidator');
 const announcementIdValidator = require('../validators/announcementIdValidator');
 const createAnnouncementValidator = require('../validators/createAnnouncementValidator');
-const updateAnnouncementValidator = require('../validators/updateAnnouncementValidator');
+const validateUpdateAnnouncement = require('../middleware/validateUpdateAnnouncement.middleware');
+const upload = require('../middleware/upload.middleware');
 const { authenticate } = require('../middleware/auth.middleware');
 
 /**
@@ -99,7 +100,7 @@ router.get('/announcements/:id', announcementIdValidator, getAnnouncementById);
  *     requestBody:
  *       required: true
  *       content:
- *         application/json:
+ *         multipart/form-data:
  *           schema:
  *             type: object
  *             required:
@@ -128,6 +129,10 @@ router.get('/announcements/:id', announcementIdValidator, getAnnouncementById);
  *               contactInfo:
  *                 type: string
  *                 description: Contact information (trimmed)
+ *               image:
+ *                 type: string
+ *                 format: binary
+ *                 description: Optional announcement photo
  *     responses:
  *       201:
  *         description: Announcement created successfully
@@ -140,7 +145,13 @@ router.get('/announcements/:id', announcementIdValidator, getAnnouncementById);
  *       400:
  *         description: Validation error
  */
-router.post('/announcements', authenticate, createAnnouncementValidator, createAnnouncement);
+router.post(
+  '/announcements',
+  authenticate,
+  upload.single('image'),
+  createAnnouncementValidator,
+  createAnnouncement
+);
 
 /**
  * @swagger
@@ -161,7 +172,7 @@ router.post('/announcements', authenticate, createAnnouncementValidator, createA
  *     requestBody:
  *       required: true
  *       content:
- *         application/json:
+ *         multipart/form-data:
  *           schema:
  *             type: object
  *             minProperties: 1
@@ -184,6 +195,10 @@ router.post('/announcements', authenticate, createAnnouncementValidator, createA
  *               contactInfo:
  *                 type: string
  *                 description: Contact information (trimmed)
+ *               image:
+ *                 type: string
+ *                 format: binary
+ *                 description: Optional announcement photo
  *     responses:
  *       200:
  *         description: Announcement updated successfully
@@ -198,7 +213,13 @@ router.post('/announcements', authenticate, createAnnouncementValidator, createA
  *       400:
  *         description: Validation error or no fields provided
  */
-router.patch('/announcements/:id', authenticate, updateAnnouncementValidator, updateAnnouncement);
+router.patch(
+  '/announcements/:id',
+  authenticate,
+  upload.single('image'),
+  validateUpdateAnnouncement,
+  updateAnnouncement
+);
 
 /**
  * @swagger
@@ -260,6 +281,10 @@ router.delete('/announcements/:id', authenticate, announcementIdValidator, delet
  *         contactInfo:
  *           type: string
  *           description: Contact information
+ *         imageUrl:
+ *           type: string
+ *           format: uri
+ *           description: URL of the announcement photo on Cloudinary
  *         userId:
  *           type: integer
  *           description: ID of the user who owns this announcement

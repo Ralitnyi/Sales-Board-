@@ -7,7 +7,7 @@ const updateAnnouncementValidator = celebrate({
   body: Joi.object({
     title: Joi.string().optional().trim(),
     description: Joi.string().optional().trim(),
-    price: Joi.number().positive().optional(),
+    price: Joi.number().positive().optional().prefs({ convert: true }),
     category: Joi.string().optional(),
     contactInfo: Joi.string().optional().trim(),
   })

@@ -1,8 +1,18 @@
 const express = require('express');
+const rateLimit = require('express-rate-limit');
 const router = express.Router();
 const { register, login, refresh, logout, me } = require('../controllers/auth.controller');
 const { registerValidator, loginValidator } = require('../validators/auth.validator');
 const { authenticate } = require('../middleware/auth.middleware');
+
+const authLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 10,
+  message: { error: 'Too many requests, please try again later' },
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+
 
 /**
  * @swagger
@@ -55,7 +65,7 @@ const { authenticate } = require('../middleware/auth.middleware');
  *       409:
  *         description: Username already exists
  */
-router.post('/auth/register', registerValidator, register);
+router.post('/auth/register', authLimiter, registerValidator, register);
 
 /**
  * @swagger
@@ -101,7 +111,7 @@ router.post('/auth/register', registerValidator, register);
  *       401:
  *         description: Invalid credentials
  */
-router.post('/auth/login', loginValidator, login);
+router.post('/auth/login', authLimiter, loginValidator, login);
 
 /**
  * @swagger
@@ -135,7 +145,7 @@ router.post('/auth/login', loginValidator, login);
  *       401:
  *         description: Invalid or expired refresh token
  */
-router.post('/auth/refresh', refresh);
+router.post('/auth/refresh', authLimiter, refresh);
 
 /**
  * @swagger
@@ -165,7 +175,7 @@ router.post('/auth/refresh', refresh);
  *       400:
  *         description: Invalid refresh token
  */
-router.post('/auth/logout', authenticate, logout);
+router.post('/auth/logout', authLimiter, authenticate, logout);
 
 /**
  * @swagger
@@ -195,6 +205,6 @@ router.post('/auth/logout', authenticate, logout);
  *       401:
  *         description: Authentication required
  */
-router.get('/auth/me', authenticate, me);
+router.get('/auth/me', authLimiter, authenticate, me);
 
 module.exports = router;
