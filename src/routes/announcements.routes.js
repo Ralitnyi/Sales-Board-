@@ -10,6 +10,7 @@ const announcementIdValidator = require('../validators/announcementIdValidator')
 const createAnnouncementValidator = require('../validators/createAnnouncementValidator');
 const validateUpdateAnnouncement = require('../middleware/validateUpdateAnnouncement.middleware');
 const upload = require('../middleware/upload.middleware');
+const parseFormData = require('../middleware/parseFormData.middleware');
 const { authenticate } = require('../middleware/auth.middleware');
 
 /**
@@ -149,6 +150,7 @@ router.post(
   '/announcements',
   authenticate,
   upload.single('image'),
+  parseFormData,
   createAnnouncementValidator,
   createAnnouncement
 );
@@ -217,6 +219,7 @@ router.patch(
   '/announcements/:id',
   authenticate,
   upload.single('image'),
+  parseFormData,
   validateUpdateAnnouncement,
   updateAnnouncement
 );

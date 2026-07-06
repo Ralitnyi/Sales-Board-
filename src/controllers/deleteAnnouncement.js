@@ -1,7 +1,5 @@
-const { PrismaClient } = require('@prisma/client');
+const prisma = require('../../prisma/client');
 const createError = require('http-errors');
-
-const prisma = new PrismaClient();
 
 const deleteAnnouncement = async (req, res, next) => {
   try {

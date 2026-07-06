@@ -1,9 +1,7 @@
-const { PrismaClient } = require('@prisma/client');
+const prisma = require('../../prisma/client');
 const createError = require('http-errors');
 const logger = require('../logger');
 const { uploadToCloudinary } = require('../utils/cloudinary');
-
-const prisma = new PrismaClient();
 
 const updateAnnouncement = async (req, res, next) => {
   try {

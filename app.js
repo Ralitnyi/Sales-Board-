@@ -1,12 +1,12 @@
+require('dotenv/config');
 const express = require('express');
-const rateLimit = require('express-rate-limit');
 const cookieParser = require('cookie-parser');
 const helmet = require('helmet');
 const cors = require('cors');
 const pinoHttp = require('pino-http');
 const swaggerUi = require('swagger-ui-express');
 const swaggerJsdoc = require('swagger-jsdoc');
-const { isCelebrateError } = require('celebrate');
+const { errors } = require('celebrate');
 const announcementsRouter = require('./src/routes/announcements.routes');
 const authRouter = require('./src/routes/auth.routes');
 const logger = require('./src/logger');
@@ -18,16 +18,6 @@ const allowedOrigins = (process.env.ALLOWED_ORIGINS || '')
   .split(',')
   .map((origin) => origin.trim())
   .filter(Boolean);
-
-const limiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  max: 10,
-  standardHeaders: true,
-  legacyHeaders: false,
-  message: { error: 'Too many requests, please try again later' },
-});
-
-app.use(limiter);
 
 app.use(helmet());
 
@@ -72,26 +62,26 @@ const swaggerOptions = {
 const swaggerSpec = swaggerJsdoc(swaggerOptions);
 app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec));
 
+app.use(errors());
+
 app.use((req, res) => {
   res.status(404).json({ error: 'Not found' });
 });
 
 app.use((err, req, res, next) => {
-  if (isCelebrateError(err)) {
-    const details = {};
-    for (const [segment, joiError] of err.details.entries()) {
-      details[segment] = joiError.details.map((detail) => detail.message);
-    }
-    return res.status(400).json({ error: 'Validation error', details });
+  if (err.code === 'P2025') {
+    return res.status(404).json({ error: 'Announcement not found' });
   }
 
   if (err.message === 'Not allowed by CORS') {
     return res.status(403).json({ error: 'Not allowed by CORS' });
   }
 
-  const status = err.status || err.statusCode || 500;
+  const statusCode = err.status || err.statusCode || 500;
+  const message = err.message || 'Internal server error';
+
   req.log?.error(err);
-  res.status(status).json({ error: err.message || 'Internal server error' });
+  res.status(statusCode).json({ error: message });
 });
 
 app.listen(PORT, () => {
