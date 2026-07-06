@@ -82,8 +82,8 @@ Authorization: Bearer <your_access_token>
 
 #### Get All Announcements
 - **GET** `/announcements`
-- Query parameters: `page`, `limit`, `search`, `sort`
-- Returns paginated list of announcements
+- Query parameters: `page` (default: 1), `search` (case-insensitive title search), `sort` (`newest` | `oldest`, default: `newest`)
+- Returns paginated list of announcements (10 per page)
 
 #### Get Announcement by ID
 - **GET** `/announcements/:id`
@@ -94,86 +94,77 @@ Authorization: Bearer <your_access_token>
 #### Create Announcement
 - **POST** `/announcements`
 - Request body: `title`, `description`, `price`, `category`, `contactInfo`
-- Returns created announcement
-- User must be authenticated
+- Returns created announcement (status 201)
 
 #### Update Announcement
 - **PATCH** `/announcements/:id`
-- Request body: fields to update
+- Request body: any subset of fields to update (`title`, `description`, `price`, `category`, `contactInfo`)
 - Returns updated announcement
 - User must be authenticated and be the owner of the announcement
 
 #### Delete Announcement
 - **DELETE** `/announcements/:id`
-- Returns success message
-- User must be authenticated and be the owner of the announcement
+- Returns status 204 (no content)
 
 ## Features
 
 - RESTful API design
-- JWT-based authentication with refresh tokens
-- Request validation with custom validators
-- Pagination support
-- Search by title or description
+- Request validation with [Celebrate](https://github.com/arb/celebrate) (Joi-based)
+- Pagination support (10 items per page)
+- Search by title (case-insensitive)
 - Sort by newest or oldest
 - Swagger/OpenAPI documentation
 - Error handling with appropriate HTTP status codes
-- Resource ownership verification (users can only modify their own announcements)
+- Prisma ORM with SQLite database
 
 ## Project Structure
 
 ```
-board/
+/
 ├── app.js                          # Express application & Swagger setup
 ├── package.json                    # Dependencies
-├── .env                            # Environment variables
+├── .env                            # Environment variables (DATABASE_URL)
 ├── .gitignore                      # Git ignore rules
+├── requests.http                   # HTTP requests for testing
 ├── prisma/
-│   └── schema.prisma               # Database schema
-├── src/
-│   ├── controllers/
-│   │   ├── auth.controller.js      # Authentication controller
-│   │   ├── createAnnouncement.js   # Create announcement controller
-│   │   ├── deleteAnnouncement.js   # Delete announcement controller
-│   │   ├── getAnnouncementById.js  # Get single announcement controller
-│   │   ├── getAnnouncements.js     # Get all announcements controller
-│   │   └── updateAnnouncement.js   # Update announcement controller
-│   ├── middleware/
-│   │   └── auth.middleware.js      # JWT authentication middleware
-│   ├── routes/
-│   │   ├── auth.routes.js          # Authentication routes
-│   │   └── announcements.routes.js # API routes
-│   └── validators/
-│       ├── auth.validator.js       # Authentication validation
-│       ├── announcementIdValidator.js      # ID validation
-│       ├── createAnnouncementValidator.js  # Create validation
-│       ├── getAnnouncementsValidator.js    # Query validation
-│       └── updateAnnouncementValidator.js  # Update validation
-└── requests.http                   # HTTP requests for testing
+│   ├── client.js                   # Prisma client instance
+│   ├── schema.prisma               # Database schema
+│   └── migrations/                 # Database migrations
+├── generated/
+│   └── prisma/                     # Generated Prisma client
+└── src/
+    ├── controllers/
+    │   ├── createAnnouncement.js   # Create announcement controller
+    │   ├── deleteAnnouncement.js   # Delete announcement controller
+    │   ├── getAnnouncementById.js  # Get single announcement controller
+    │   ├── getAnnouncements.js     # Get all announcements controller
+    │   └── updateAnnouncement.js   # Update announcement controller
+    ├── routes/
+    │   └── announcements.routes.js # API routes & Swagger definitions
+    └── validators/
+        ├── announcementIdValidator.js      # ID validation
+        ├── createAnnouncementValidator.js  # Create validation
+        ├── getAnnouncementsValidator.js    # Query validation
+        └── updateAnnouncementValidator.js  # Update validation
 ```
 
 ## Database Schema
 
-### User Model
-- `id`: Auto-incrementing primary key
-- `username`: Unique username
-- `password`: Hashed password
-- `name`: User's display name
-- `createdAt`: Timestamp of creation
+The `Announcement` model includes:
+- `id`: Auto-incrementing primary key (integer)
+- `title`: Announcement title (string)
+- `description`: Detailed description (string)
+- `price`: Price as a float (number)
+- `category`: Category — one of `electronics`, `furniture`, `clothing`, `books`, `other`
+- `contactInfo`: Contact information (string)
+- `createdAt`: Timestamp of creation (date-time)
+- `updatedAt`: Timestamp of last update (date-time)
 
-### RefreshToken Model
-- `id`: Auto-incrementing primary key
-- `token`: Unique refresh token
-- `userId`: Foreign key to User
-- `createdAt`: Timestamp of creation
+## Tech Stack
 
-### Announcement Model
-- `id`: Auto-incrementing primary key
-- `title`: Announcement title
-- `description`: Detailed description
-- `price`: Price as a float
-- `category`: Category (electronics, furniture, clothing, books, other)
-- `contactInfo`: Contact information
-- `createdAt`: Timestamp of creation
-- `updatedAt`: Timestamp of last update
-- `userId`: Foreign key to User (owner of the announcement)
+- **Runtime:** Node.js
+- **Framework:** Express 5
+- **ORM:** Prisma
+- **Database:** SQLite
+- **Validation:** Celebrate (Joi)
+- **Documentation:** Swagger (swagger-jsdoc + swagger-ui-express)

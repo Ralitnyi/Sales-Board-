@@ -1,13 +1,13 @@
 const { celebrate, Joi } = require('celebrate');
 
 const createAnnouncementValidator = celebrate({
-  body: {
-    title: Joi.string().required().trim(),
-    description: Joi.string().required().trim(),
+  body: Joi.object({
+    title: Joi.string().required().min(5).max(100).trim(),
+    description: Joi.string().required().min(10).trim(),
     price: Joi.number().positive().required(),
-    category: Joi.string().required(),
-    contactInfo: Joi.string().required().trim(),
-  },
+    category: Joi.string().required().valid('sale', 'service', 'job', 'other'),
+    contactInfo: Joi.string().required().min(5).trim(),
+  }),
 });
 
 module.exports = createAnnouncementValidator;
