@@ -1,0 +1,388 @@
+### Get all announcements (public)
+GET http://localhost:3000/announcements
+
+### Get all announcements with search (public)
+GET http://localhost:3000/announcements?search=keyword
+
+### Get all announcements with sort and pagination (public)
+GET http://localhost:3000/announcements?sort=oldest&page=1
+
+### Get announcement by valid ID (public)
+GET http://localhost:3000/announcements/1
+
+### Get announcement by invalid ID (public - should return 404)
+GET http://localhost:3000/announcements/99999
+
+### Register user 1
+POST http://localhost:3000/auth/register
+Content-Type: application/json
+
+{
+  "username": "ivan_petrenko",
+  "password": "password123",
+  "name": "Іван"
+}
+
+### Register user 2 (for ownership testing)
+POST http://localhost:3000/auth/register
+Content-Type: application/json
+
+{
+  "username": "olena_shevchenko",
+  "password": "password456",
+  "name": "Олена"
+}
+
+### Register duplicate username (should return 409)
+POST http://localhost:3000/auth/register
+Content-Type: application/json
+
+{
+  "username": "ivan_petrenko",
+  "password": "anotherpass",
+  "name": "Інший"
+}
+
+### Login user 1 - save accessToken and refreshToken from response
+POST http://localhost:3000/auth/login
+Content-Type: application/json
+
+{
+  "username": "ivan_petrenko",
+  "password": "password123"
+}
+
+### Login with wrong password (should return 401)
+POST http://localhost:3000/auth/login
+Content-Type: application/json
+
+{
+  "username": "ivan_petrenko",
+  "password": "wrongpassword"
+}
+
+### Login with non-existent username (should return 401)
+POST http://localhost:3000/auth/login
+Content-Type: application/json
+
+{
+  "username": "nonexistent",
+  "password": "password123"
+}
+
+### Get current user info (protected - use user1 access token)
+GET http://localhost:3000/auth/me
+Authorization: Bearer YOUR_USER1_ACCESS_TOKEN_HERE
+
+### Refresh access token (use user1 refresh token in body)
+POST http://localhost:3000/auth/refresh
+Content-Type: application/json
+
+{
+  "refreshToken": "YOUR_USER1_REFRESH_TOKEN_HERE"
+}
+
+### Logout user 1 (protected - use user1 access token)
+POST http://localhost:3000/auth/logout
+Authorization: Bearer YOUR_USER1_ACCESS_TOKEN_HERE
+
+### --- AFTER LOGOUT, LOGIN USER 1 AGAIN TO GET NEW TOKENS ---
+### Login user 1 again (to get fresh tokens for subsequent tests)
+POST http://localhost:3000/auth/login
+Content-Type: application/json
+
+{
+  "username": "ivan_petrenko",
+  "password": "password123"
+}
+
+### Create announcement by user 1 (protected - use user1 access token)
+POST http://localhost:3000/announcements
+Authorization: Bearer YOUR_USER1_ACCESS_TOKEN_HERE
+Content-Type: application/json
+
+{
+  "title": "Продам ноутбук ASUS",
+  "description": "Відмінний стан, 16GB RAM, працює чудово",
+  "price": 18000,
+  "category": "electronics",
+  "contactInfo": "0991234567"
+}
+
+### Create announcement without auth (should return 401)
+POST http://localhost:3000/announcements
+Content-Type: application/json
+
+{
+  "title": "Ноутбук Lenovo",
+  "description": "Новий, в коробці, 8GB RAM, SSD 256GB",
+  "price": 15000,
+  "category": "electronics",
+  "contactInfo": "0997654321"
+}
+
+### Update own announcement (protected - use user1 access token)
+PATCH http://localhost:3000/announcements/1
+Authorization: Bearer YOUR_USER1_ACCESS_TOKEN_HERE
+Content-Type: application/json
+
+{
+  "title": "Продам ноутбук ASUS (оновлено)",
+  "price": 17000
+}
+
+### Update announcement without auth (should return 401)
+PATCH http://localhost:3000/announcements/1
+Content-Type: application/json
+
+{
+  "title": "Хакерська спроба"
+}
+
+### Update announcement with invalid ID (should return 404 or validation error)
+PATCH http://localhost:3000/announcements/99999
+Content-Type: application/json
+
+{
+  "title": "Невалідна спроба"
+}
+
+### Delete own announcement (protected - use user1 access token)
+DELETE http://localhost:3000/announcements/1
+Authorization: Bearer YOUR_USER1_ACCESS_TOKEN_HERE
+
+### Delete announcement without auth (should return 401)
+DELETE http://localhost:3000/announcements/1
+
+### Delete announcement with invalid ID
+DELETE http://localhost:3000/announcements/99999
+
+### --- OWNERSHIP TESTS ---
+### First login as user 2 to get tokens
+POST http://localhost:3000/auth/login
+Content-Type: application/json
+
+{
+  "username": "olena_shevchenko",
+  "password": "password456"
+}
+
+### Create announcement by user 2 (use user2 access token)
+POST http://localhost:3000/announcements
+Authorization: Bearer YOUR_USER2_ACCESS_TOKEN_HERE
+Content-Type: application/json
+
+{
+  "title": "Вакансія Node.js розробника",
+  "description": "Шукаємо senior Node.js розробника в команду, віддалено",
+  "price": 3000,
+  "category": "other",
+  "contactInfo": "hr@company.com"
+}
+
+### Try to update user 2's announcement using user 1's token (should return 403 - Access denied)
+### Use user1's access token here
+PATCH http://localhost:3000/announcements/2
+Authorization: Bearer YOUR_USER1_ACCESS_TOKEN_HERE
+Content-Type: application/json
+
+{
+  "title": "Спроба редагувати чуже оголошення"
+}
+
+### Try to delete user 2's announcement using user 1's token (should return 403 - Access denied)
+### Use user1's access token here
+DELETE http://localhost:3000/announcements/2
+Authorization: Bearer YOUR_USER1_ACCESS_TOKEN_HERE
+
+### Get /auth/me without auth (should return 401)
+GET http://localhost:3000/auth/me
+
+### Refresh with invalid token (should return 401)
+POST http://localhost:3000/auth/refresh
+Content-Type: application/json
+
+{
+  "refreshToken": "invalid_refresh_token_here"
+}
+
+### --- RATE LIMITING TESTS (auth routes, max 10 requests per 15 min) ---
+### These 11 rapid requests to auth/login should trigger rate limiting (429 Too Many Requests)
+### Request 1/11
+POST http://localhost:3000/auth/login
+Content-Type: application/json
+
+{
+  "username": "ivan_petrenko",
+  "password": "password123"
+}
+
+### Request 2/11
+POST http://localhost:3000/auth/login
+Content-Type: application/json
+
+{
+  "username": "ivan_petrenko",
+  "password": "password123"
+}
+
+### Request 3/11
+POST http://localhost:3000/auth/login
+Content-Type: application/json
+
+{
+  "username": "ivan_petrenko",
+  "password": "password123"
+}
+
+### Request 4/11
+POST http://localhost:3000/auth/login
+Content-Type: application/json
+
+{
+  "username": "ivan_petrenko",
+  "password": "password123"
+}
+
+### Request 5/11
+POST http://localhost:3000/auth/login
+Content-Type: application/json
+
+{
+  "username": "ivan_petrenko",
+  "password": "password123"
+}
+
+### Request 6/11
+POST http://localhost:3000/auth/login
+Content-Type: application/json
+
+{
+  "username": "ivan_petrenko",
+  "password": "password123"
+}
+
+### Request 7/11
+POST http://localhost:3000/auth/login
+Content-Type: application/json
+
+{
+  "username": "ivan_petrenko",
+  "password": "password123"
+}
+
+### Request 8/11
+POST http://localhost:3000/auth/login
+Content-Type: application/json
+
+{
+  "username": "ivan_petrenko",
+  "password": "password123"
+}
+
+### Request 9/11
+POST http://localhost:3000/auth/login
+Content-Type: application/json
+
+{
+  "username": "ivan_petrenko",
+  "password": "password123"
+}
+
+### Request 10/11
+POST http://localhost:3000/auth/login
+Content-Type: application/json
+
+{
+  "username": "ivan_petrenko",
+  "password": "password123"
+}
+
+### Request 11/11 - should return 429 Too Many Requests
+POST http://localhost:3000/auth/login
+Content-Type: application/json
+
+{
+  "username": "ivan_petrenko",
+  "password": "password123"
+}
+
+### --- PHOTO UPLOAD TESTS ---
+### Create announcement with photo (use user1 access token)
+POST http://localhost:3000/announcements
+Authorization: Bearer YOUR_USER1_ACCESS_TOKEN_HERE
+Content-Type: multipart/form-data; boundary=----WebKitFormBoundary7MA4YWxkTrZu0gW
+
+------WebKitFormBoundary7MA4YWxkTrZu0gW
+Content-Disposition: form-data; name="title"
+
+Продам велосипед Trek
+------WebKitFormBoundary7MA4YWxkTrZu0gW
+Content-Disposition: form-data; name="description"
+
+Trek у відмінному стані, 29 коліс, гідравліка
+------WebKitFormBoundary7MA4YWxkTrZu0gW
+Content-Disposition: form-data; name="price"
+
+8500
+------WebKitFormBoundary7MA4YWxkTrZu0gW
+Content-Disposition: form-data; name="category"
+
+other
+------WebKitFormBoundary7MA4YWxkTrZu0gW
+Content-Disposition: form-data; name="contactInfo"
+
+veloman@gmail.com
+------WebKitFormBoundary7MA4YWxkTrZu0gW
+Content-Disposition: form-data; name="image"; filename="bicycle.jpg"
+Content-Type: image/jpeg
+
+< ./test-photo.jpg
+------WebKitFormBoundary7MA4YWxkTrZu0gW--
+
+### Update announcement with photo (use user1 access token)
+PATCH http://localhost:3000/announcements/1
+Authorization: Bearer YOUR_USER1_ACCESS_TOKEN_HERE
+Content-Type: multipart/form-data; boundary=----WebKitFormBoundary7MA4YWxkTrZu0gW
+
+------WebKitFormBoundary7MA4YWxkTrZu0gW
+Content-Disposition: form-data; name="title"
+
+Продам велосипед Trek (оновлено)
+------WebKitFormBoundary7MA4YWxkTrZu0gW
+Content-Disposition: form-data; name="price"
+
+8000
+------WebKitFormBoundary7MA4YWxkTrZu0gW
+Content-Disposition: form-data; name="image"; filename="bicycle_updated.jpg"
+Content-Type: image/jpeg
+
+< ./test-photo.jpg
+------WebKitFormBoundary7MA4YWxkTrZu0gW--
+
+### Create announcement without photo (should work fine)
+POST http://localhost:3000/announcements
+Authorization: Bearer YOUR_USER1_ACCESS_TOKEN_HERE
+Content-Type: multipart/form-data; boundary=----WebKitFormBoundary7MA4YWxkTrZu0gW
+
+------WebKitFormBoundary7MA4YWxkTrZu0gW
+Content-Disposition: form-data; name="title"
+
+Продам книгу JavaScript
+------WebKitFormBoundary7MA4YWxkTrZu0gW
+Content-Disposition: form-data; name="description"
+
+Книга в ідеальному стані, 500 сторінок, тверда обкладинка
+------WebKitFormBoundary7MA4YWxkTrZu0gW
+Content-Disposition: form-data; name="price"
+
+500
+------WebKitFormBoundary7MA4YWxkTrZu0gW
+Content-Disposition: form-data; name="category"
+
+books
+------WebKitFormBoundary7MA4YWxkTrZu0gW
+Content-Disposition: form-data; name="contactInfo"
+
+bookworm@email.com
+------WebKitFormBoundary7MA4YWxkTrZu0gW--

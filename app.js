@@ -1,144 +1,90 @@
+require('dotenv/config');
 const express = require('express');
-const { PrismaClient } = require('@prisma/client');
-const path = require('path');
-const methodOverride = require('method-override');
+const cookieParser = require('cookie-parser');
+const helmet = require('helmet');
+const cors = require('cors');
+const pinoHttp = require('pino-http');
+const swaggerUi = require('swagger-ui-express');
+const swaggerJsdoc = require('swagger-jsdoc');
+const { errors } = require('celebrate');
+const announcementsRouter = require('./src/routes/announcements.routes');
+const authRouter = require('./src/routes/auth.routes');
+const logger = require('./src/logger');
 
 const app = express();
-const prisma = new PrismaClient();
 const PORT = 3000;
 
-app.use(express.urlencoded({ extended: true }));
-app.use(methodOverride('_method'));
-app.use(express.static(path.join(__dirname, 'public')));
-app.set('view engine', 'ejs');
-app.set('views', path.join(__dirname, 'views'));
+const allowedOrigins = (process.env.ALLOWED_ORIGINS || '')
+  .split(',')
+  .map((origin) => origin.trim())
+  .filter(Boolean);
 
-app.get('/', async (req, res, next) => {
-  try {
-    const page = parseInt(req.query.page) || 1;
-    const limit = 10;
-    const offset = (page - 1) * limit;
-    const search = req.query.search || '';
-    const sort = req.query.sort || 'newest';
+app.use(helmet());
 
-    const searchLower = search.toLowerCase();
-    const where = search
-      ? {
-          OR: [
-            { title: { contains: search } },
-            { description: { contains: search } },
-          ],
-        }
-      : {};
+app.use(
+  cors({
+    origin(origin, callback) {
+      if (!origin || allowedOrigins.includes(origin)) {
+        callback(null, true);
+      } else {
+        callback(new Error('Not allowed by CORS'));
+      }
+    },
+    credentials: true,
+  })
+);
 
-    const orderBy = sort === 'oldest' ? { createdAt: 'asc' } : { createdAt: 'desc' };
+app.use(pinoHttp({ logger }));
+app.use(express.json());
+app.use(cookieParser());
 
-    const total = await prisma.announcement.count({ where });
+app.use(authRouter);
+app.use(announcementsRouter);
 
-    const announcements = await prisma.announcement.findMany({
-      where,
-      orderBy,
-      skip: offset,
-      take: limit,
-    });
-
-    const totalPages = Math.ceil(total / limit);
-
-    res.render('index', {
-      announcements,
-      currentPage: page,
-      totalPages,
-      search,
-      sort,
-    });
-  } catch (error) {
-    next(error);
-  }
-});
-
-app.get('/announcements', (req, res) => {
-  res.render('new', { errors: {}, formData: {} });
-});
-
-app.post('/announcements', async (req, res, next) => {
-  try {
-    const { title, description, price, category, contactInfo } = req.body;
-
-    const errors = {};
-    if (!title || title.trim() === '') {
-      errors.title = 'Title is required';
-    }
-    if (!description || description.trim() === '') {
-      errors.description = 'Description is required';
-    }
-    if (!price || isNaN(parseFloat(price))) {
-      errors.price = 'Valid price is required';
-    }
-    if (!category) {
-      errors.category = 'Category is required';
-    }
-    if (!contactInfo || contactInfo.trim() === '') {
-      errors.contactInfo = 'Contact info is required';
-    }
-
-    if (Object.keys(errors).length > 0) {
-      return res.render('new', { errors, formData: req.body });
-    }
-
-    const announcement = await prisma.announcement.create({
-      data: {
-        title: title.trim(),
-        description: description.trim(),
-        price: parseFloat(price),
-        category,
-        contactInfo: contactInfo.trim(),
+const swaggerOptions = {
+  definition: {
+    openapi: '3.0.0',
+    info: {
+      title: 'Bulletin Board API',
+      version: '1.0.0',
+      description: 'RESTful API for bulletin board announcements with JWT-based authentication',
+    },
+    servers: [
+      {
+        url: `http://localhost:${PORT}`,
+        description: 'Development server',
       },
-    });
+    ],
+  },
+  apis: ['./src/routes/*.js'],
+};
 
-    res.redirect(`/announcements/${announcement.id}`);
-  } catch (error) {
-    next(error);
-  }
-});
+const swaggerSpec = swaggerJsdoc(swaggerOptions);
+app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec));
 
-app.get('/announcements/:id', async (req, res, next) => {
-  try {
-    const announcement = await prisma.announcement.findUnique({
-      where: { id: parseInt(req.params.id) },
-    });
-
-    if (!announcement) {
-      return res.status(404).render('404', { message: 'Announcement not found' });
-    }
-
-    res.render('announcement', { announcement });
-  } catch (error) {
-    next(error);
-  }
-});
-
-app.delete('/announcements/:id', async (req, res, next) => {
-  try {
-    await prisma.announcement.delete({
-      where: { id: parseInt(req.params.id) },
-    });
-
-    res.redirect('/');
-  } catch (error) {
-    next(error);
-  }
-});
+app.use(errors());
 
 app.use((req, res) => {
-  res.status(404).render('404', { message: 'Page not found' });
+  res.status(404).json({ error: 'Not found' });
 });
 
-
 app.use((err, req, res, next) => {
-  console.error(err);
-  res.status(500).render('error', { error: err.message });
+  if (err.code === 'P2025') {
+    return res.status(404).json({ error: 'Announcement not found' });
+  }
+
+  if (err.message === 'Not allowed by CORS') {
+    return res.status(403).json({ error: 'Not allowed by CORS' });
+  }
+
+  const statusCode = err.status || err.statusCode || 500;
+  const message = err.message || 'Internal server error';
+
+  req.log?.error(err);
+  res.status(statusCode).json({ error: message });
 });
 
 app.listen(PORT, () => {
-  console.log(`Server running on http://localhost:${PORT}`);
+  logger.info(`Server running on http://localhost:${PORT}`);
+  logger.info(`API documentation available at http://localhost:${PORT}/api-docs`);
 });
