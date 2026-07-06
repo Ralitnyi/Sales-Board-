@@ -1,16 +1,15 @@
-const { PrismaClient } = require('@prisma/client');
-
-const prisma = new PrismaClient();
+const prisma = require('../../prisma/client');
 
 const getAnnouncements = async (req, res, next) => {
   try {
     const { search, sort, page } = req.query;
     const perPage = 10;
-    const skip = (page - 1) * perPage;
+    const currentPage = parseInt(page) || 1;
+    const skip = (currentPage - 1) * perPage;
 
     const where = search
       ? {
-          title: { contains: search, mode: 'insensitive' },
+          title: { contains: search },
         }
       : {};
 
@@ -32,7 +31,7 @@ const getAnnouncements = async (req, res, next) => {
       data: announcements,
       pagination: {
         total,
-        page: parseInt(page),
+        page: currentPage,
         totalPages,
         perPage,
       },

@@ -1,6 +1,8 @@
+require('dotenv/config');
 const express = require('express');
 const swaggerUi = require('swagger-ui-express');
 const swaggerJsdoc = require('swagger-jsdoc');
+const { errors } = require('celebrate');
 const announcementsRouter = require('./src/routes/announcements.routes');
 
 const app = express();
@@ -31,13 +33,25 @@ const swaggerOptions = {
 const swaggerSpec = swaggerJsdoc(swaggerOptions);
 app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec));
 
+app.use(errors());
+
 app.use((req, res) => {
   res.status(404).json({ error: 'Not found' });
 });
 
 app.use((err, req, res, next) => {
-  console.error(err);
-  res.status(500).json({ error: err.message || 'Internal server error' });
+  if (err.code === 'P2025') {
+    return res.status(404).json({ error: 'Announcement not found' });
+  }
+
+  if (process.env.NODE_ENV !== 'production') {
+    console.error(err);
+  }
+
+  const statusCode = err.status || err.statusCode || 500;
+  const message = err.message || 'Internal server error';
+
+  res.status(statusCode).json({ error: message });
 });
 
 app.listen(PORT, () => {

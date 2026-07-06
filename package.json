@@ -8,15 +8,22 @@
     "dev": "node app.js",
     "prisma:migrate": "npx prisma migrate dev"
   },
-  "keywords": ["bulletin", "board", "express", "api"],
+  "keywords": [
+    "bulletin",
+    "board",
+    "express",
+    "api"
+  ],
   "author": "",
   "license": "ISC",
   "dependencies": {
-    "express": "^5.0.0",
-    "prisma": "^5.7.1",
+    "@prisma/adapter-better-sqlite3": "^7.8.0",
     "@prisma/client": "^5.7.1",
     "celebrate": "^15.0.3",
-    "swagger-ui-express": "^5.0.0",
-    "swagger-jsdoc": "^6.2.8"
+    "dotenv": "^17.4.2",
+    "express": "^5.0.0",
+    "prisma": "^5.7.1",
+    "swagger-jsdoc": "^6.2.8",
+    "swagger-ui-express": "^5.0.0"
   }
 }

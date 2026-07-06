@@ -5,15 +5,15 @@ const updateAnnouncementValidator = celebrate({
     id: Joi.number().integer().positive().required(),
   },
   body: Joi.object({
-    title: Joi.string().optional().trim(),
-    description: Joi.string().optional().trim(),
-    price: Joi.number().positive().optional(),
-    category: Joi.string().optional(),
-    contactInfo: Joi.string().optional().trim(),
+    title: Joi.string().min(5).max(100).trim(),
+    description: Joi.string().min(10).trim(),
+    price: Joi.number().positive(),
+    category: Joi.string().valid('sale', 'service', 'job', 'other'),
+    contactInfo: Joi.string().min(5).trim(),
   })
-    .or('title', 'description', 'price', 'category', 'contactInfo')
+    .min(1)
     .messages({
-      'object.missing': 'At least one field must be provided for update',
+      'object.min': 'At least one field must be provided for update',
     }),
 });
 

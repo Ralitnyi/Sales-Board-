@@ -18,11 +18,11 @@ POST http://localhost:3000/announcements
 Content-Type: application/json
 
 {
-  "title": "Test Announcement",
-  "description": "This is a test announcement",
-  "price": 99.99,
-  "category": "Electronics",
-  "contactInfo": "test@example.com"
+  "title": "Продам ноутбук ASUS",
+  "description": "Відмінний стан, 16GB RAM, працює чудово",
+  "price": 18000,
+  "category": "sale",
+  "contactInfo": "0991234567"
 }
 
 ### Create announcement (invalid data - missing title)
@@ -30,9 +30,9 @@ POST http://localhost:3000/announcements
 Content-Type: application/json
 
 {
-  "description": "This is a test announcement",
+  "description": "This is a test announcement description",
   "price": 99.99,
-  "category": "Electronics",
+  "category": "sale",
   "contactInfo": "test@example.com"
 }
 
@@ -41,7 +41,7 @@ PATCH http://localhost:3000/announcements/1
 Content-Type: application/json
 
 {
-  "title": "Updated Title",
+  "title": "Updated Title Longer",
   "price": 149.99
 }
 
@@ -50,7 +50,7 @@ PATCH http://localhost:3000/announcements/99999
 Content-Type: application/json
 
 {
-  "title": "Updated Title"
+  "title": "Updated Title Longer"
 }
 
 ### Delete announcement (valid ID)
@@ -58,3 +58,15 @@ DELETE http://localhost:3000/announcements/1
 
 ### Delete announcement (invalid ID)
 DELETE http://localhost:3000/announcements/99999
+
+### Create announcement (valid data for category job)
+POST http://localhost:3000/announcements
+Content-Type: application/json
+
+{
+  "title": "Вакансія Node.js розробника",
+  "description": "Шукаємо senior Node.js розробника в команду",
+  "price": 3000,
+  "category": "job",
+  "contactInfo": "hr@company.com"
+}
