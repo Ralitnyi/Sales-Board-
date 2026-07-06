@@ -1,6 +1,6 @@
 # Bulletin Board REST API
 
-A RESTful API for a bulletin board application built with Express, Prisma, SQLite, and Swagger documentation. Features JWT-based authentication with refresh tokens.
+A RESTful API for a bulletin board application built with Express, Prisma, SQLite, and Swagger documentation. Features JWT-based authentication with access and refresh tokens, user registration/login, and ownership-based access control for announcements.
 
 ## Setup Instructions
 
@@ -9,16 +9,16 @@ A RESTful API for a bulletin board application built with Express, Prisma, SQLit
    npm install
    ```
 
-2. Initialize Prisma and create the database:
-   ```bash
-   npx prisma migrate dev --name init
-   ```
-
-3. Configure environment variables in `.env`:
+2. Create the `.env` file in the project root:
    ```
    DATABASE_URL="file:./dev.db"
    JWT_SECRET=your-super-secret-jwt-key-change-this-in-production
    JWT_REFRESH_SECRET=your-super-secret-refresh-jwt-key-change-this-in-production
+   ```
+
+3. Run database migrations:
+   ```bash
+   npm run prisma:migrate
    ```
 
 4. Start the server:
@@ -33,41 +33,51 @@ A RESTful API for a bulletin board application built with Express, Prisma, SQLit
 
 ## Authentication
 
-The API uses JWT (JSON Web Tokens) for authentication with access tokens and refresh tokens.
+The API uses JWT (JSON Web Tokens) for authentication with a dual-token system:
+- **Access token**: Short-lived (15 minutes), used for authenticating API requests
+- **Refresh token**: Long-lived (7 days), used to obtain new access tokens
 
 ### Authentication Flow
 
-1. **Register**: Create a new user account
-2. **Login**: Receive access token (15min expiry) and refresh token (7 days expiry)
+1. **Register** (`POST /auth/register`): Create a new user account → receive access + refresh tokens
+2. **Login** (`POST /auth/login`): Authenticate with credentials → receive access + refresh tokens
 3. **Access Protected Routes**: Include access token in `Authorization: Bearer <token>` header
-4. **Refresh**: Use refresh token to get new access token when expired
-5. **Logout**: Invalidate refresh token
+4. **Refresh** (`POST /auth/refresh`): Use refresh token to get a new token pair when access token expires
+5. **Logout** (`POST /auth/logout`): Invalidate the refresh token
 
 ### Auth Endpoints
 
 #### Register
 - **POST** `/auth/register`
-- Request body: `username` (3-30 chars), `password` (min 6 chars), `name` (min 2 chars)
-- Returns: user data, access token, refresh token
+- Request body: `username` (3-30 chars, required), `password` (min 6 chars, required), `name` (min 2 chars, required)
+- Returns: `201 Created` with user data, access token, refresh token
+- Errors: `409 Conflict` if username already exists
 
 #### Login
 - **POST** `/auth/login`
 - Request body: `username`, `password`
-- Returns: user data, access token, refresh token
+- Returns: `200 OK` with user data, access token, refresh token
+- Errors: `401 Unauthorized` with "Invalid credentials" for wrong username or password
 
 #### Refresh Token
 - **POST** `/auth/refresh`
-- Request body: `refreshToken`
-- Returns: new access token and refresh token
+- Accepts refresh token from `req.cookies.refreshToken` (HttpOnly cookie) or `req.body.refreshToken`
+- Implements token rotation: old refresh token is deleted, new one is stored
+- Returns: `200 OK` with new access token and refresh token
+- Errors: `401 Unauthorized` if token is invalid or expired
 
 #### Logout
 - **POST** `/auth/logout` (protected)
-- Request body: `refreshToken`
-- Invalidates refresh token
+- Requires `Authorization: Bearer <access_token>` header
+- Deletes all refresh tokens for the current user from the database
+- Clears the `refreshToken` cookie
+- Returns: `200 OK` with success message
 
 #### Get Current User
 - **GET** `/auth/me` (protected)
-- Returns: current user data
+- Requires `Authorization: Bearer <access_token>` header
+- Returns: `200 OK` with user data (id, username, name, createdAt)
+- Password is never returned
 
 ### Using Access Tokens
 
@@ -78,7 +88,7 @@ Authorization: Bearer <your_access_token>
 
 ## API Endpoints
 
-### Public Endpoints
+### Public Endpoints (No Authentication Required)
 
 #### Get All Announcements
 - **GET** `/announcements`
@@ -89,32 +99,48 @@ Authorization: Bearer <your_access_token>
 - **GET** `/announcements/:id`
 - Returns single announcement details
 
-### Protected Endpoints (Require Authentication)
+### Protected Endpoints (Authentication Required)
 
 #### Create Announcement
 - **POST** `/announcements`
-- Request body: `title`, `description`, `price`, `category`, `contactInfo`
-- Returns created announcement (status 201)
+- Request body: `title` (5-100 chars), `description` (min 10 chars), `price` (positive number), `category` (electronics | furniture | clothing | books | other), `contactInfo` (min 5 chars)
+- Automatically associates the announcement with the authenticated user
+- Returns: `201 Created` with the created announcement
 
 #### Update Announcement
 - **PATCH** `/announcements/:id`
-- Request body: any subset of fields to update (`title`, `description`, `price`, `category`, `contactInfo`)
-- Returns updated announcement
-- User must be authenticated and be the owner of the announcement
+- Request body: any subset of fields to update
+- User must be authenticated and be the **owner** of the announcement
+- Returns: `200 OK` with updated announcement
+- Errors: `403 Forbidden` if not the owner, `404 Not Found` if announcement doesn't exist
 
 #### Delete Announcement
 - **DELETE** `/announcements/:id`
-- Returns status 204 (no content)
+- User must be authenticated and be the **owner** of the announcement
+- Returns: `204 No Content`
+- Errors: `403 Forbidden` if not the owner, `404 Not Found` if announcement doesn't exist
+
+## Ownership Model
+
+- When creating an announcement, the authenticated user's ID is stored as `userId`
+- Only the owner can update or delete their own announcements
+- Attempting to modify another user's announcement returns `403 Forbidden` with `{ "error": "Access denied" }`
+- GET endpoints remain public — anyone can view announcements
 
 ## Features
 
 - RESTful API design
+- JWT-based authentication with access + refresh tokens
+- Password hashing with bcrypt
+- HttpOnly cookies for refresh tokens
+- Token rotation on refresh
 - Request validation with [Celebrate](https://github.com/arb/celebrate) (Joi-based)
 - Pagination support (10 items per page)
 - Search by title (case-insensitive)
 - Sort by newest or oldest
-- Swagger/OpenAPI documentation
-- Error handling with appropriate HTTP status codes
+- Swagger/OpenAPI documentation at `/api-docs`
+- Ownership-based access control
+- Centralized error handling with appropriate HTTP status codes
 - Prisma ORM with SQLite database
 
 ## Project Structure
@@ -123,26 +149,31 @@ Authorization: Bearer <your_access_token>
 /
 ├── app.js                          # Express application & Swagger setup
 ├── package.json                    # Dependencies
-├── .env                            # Environment variables (DATABASE_URL)
+├── .env                            # Environment variables
 ├── .gitignore                      # Git ignore rules
 ├── requests.http                   # HTTP requests for testing
 ├── prisma/
 │   ├── client.js                   # Prisma client instance
-│   ├── schema.prisma               # Database schema
+│   ├── schema.prisma               # Database schema (User, RefreshToken, Announcement)
 │   └── migrations/                 # Database migrations
 ├── generated/
 │   └── prisma/                     # Generated Prisma client
 └── src/
     ├── controllers/
+    │   ├── auth.controller.js      # Auth: register, login, refresh, logout, me
     │   ├── createAnnouncement.js   # Create announcement controller
     │   ├── deleteAnnouncement.js   # Delete announcement controller
     │   ├── getAnnouncementById.js  # Get single announcement controller
     │   ├── getAnnouncements.js     # Get all announcements controller
     │   └── updateAnnouncement.js   # Update announcement controller
+    ├── middleware/
+    │   └── auth.middleware.js      # JWT authentication middleware
     ├── routes/
-    │   └── announcements.routes.js # API routes & Swagger definitions
+    │   ├── auth.routes.js          # Auth routes & Swagger definitions
+    │   └── announcements.routes.js # Announcement routes & Swagger definitions
     └── validators/
         ├── announcementIdValidator.js      # ID validation
+        ├── auth.validator.js               # Auth request validation
         ├── createAnnouncementValidator.js  # Create validation
         ├── getAnnouncementsValidator.js    # Query validation
         └── updateAnnouncementValidator.js  # Update validation
@@ -150,15 +181,35 @@ Authorization: Bearer <your_access_token>
 
 ## Database Schema
 
-The `Announcement` model includes:
-- `id`: Auto-incrementing primary key (integer)
-- `title`: Announcement title (string)
-- `description`: Detailed description (string)
-- `price`: Price as a float (number)
-- `category`: Category — one of `electronics`, `furniture`, `clothing`, `books`, `other`
-- `contactInfo`: Contact information (string)
-- `createdAt`: Timestamp of creation (date-time)
-- `updatedAt`: Timestamp of last update (date-time)
+### User
+| Field      | Type     | Description                    |
+|------------|----------|--------------------------------|
+| id         | Int      | Auto-incrementing primary key  |
+| username   | String   | Unique username                |
+| password   | String   | bcrypt-hashed password         |
+| name       | String   | Display name                   |
+| createdAt  | DateTime | Creation timestamp             |
+
+### RefreshToken
+| Field     | Type     | Description                          |
+|-----------|----------|--------------------------------------|
+| id        | Int      | Auto-incrementing primary key        |
+| token     | String   | Unique refresh token                 |
+| userId    | Int      | Foreign key to User                  |
+| createdAt | DateTime | Creation timestamp                   |
+
+### Announcement
+| Field       | Type     | Description                                    |
+|-------------|----------|------------------------------------------------|
+| id          | Int      | Auto-incrementing primary key                  |
+| title       | String   | Announcement title                             |
+| description | String   | Detailed description                           |
+| price       | Float    | Price                                          |
+| category    | String   | One of: electronics, furniture, clothing, books, other |
+| contactInfo | String   | Contact information                            |
+| userId      | Int      | Foreign key to User (owner)                    |
+| createdAt   | DateTime | Creation timestamp                             |
+| updatedAt   | DateTime | Last update timestamp                          |
 
 ## Tech Stack
 
@@ -166,5 +217,7 @@ The `Announcement` model includes:
 - **Framework:** Express 5
 - **ORM:** Prisma
 - **Database:** SQLite
+- **Authentication:** JWT (jsonwebtoken) + bcrypt
 - **Validation:** Celebrate (Joi)
 - **Documentation:** Swagger (swagger-jsdoc + swagger-ui-express)
+- **Cookies:** cookie-parser (HttpOnly cookies for refresh tokens)

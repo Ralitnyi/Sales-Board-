@@ -8,7 +8,7 @@ const updateAnnouncementValidator = celebrate({
     title: Joi.string().min(5).max(100).trim(),
     description: Joi.string().min(10).trim(),
     price: Joi.number().positive(),
-    category: Joi.string().valid('sale', 'service', 'job', 'other'),
+    category: Joi.string().valid('electronics', 'furniture', 'clothing', 'books', 'other'),
     contactInfo: Joi.string().min(5).trim(),
   })
     .min(1)
